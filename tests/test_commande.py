@@ -5,8 +5,9 @@ import pytest
 from soukconnect.client import Client
 from soukconnect.commande import Commande, StatutCommande
 from soukconnect.exceptions import PanierVide, StockInsuffisant, TransitionInterdite
+from soukconnect.paiement import PaiementLivraison
 from soukconnect.panier import Panier
-from soukconnect.produit import Produit
+from soukconnect.produit import ProduitEnStock
 
 
 @pytest.fixture
@@ -16,7 +17,7 @@ def client():
 
 @pytest.fixture
 def produit():
-    return Produit("ARG-250", "Huile d'argan", Decimal("149.90"), 20)
+    return ProduitEnStock("ARG-250", "Huile d'argan", Decimal("149.90"), 20)
 
 
 @pytest.fixture
@@ -58,7 +59,7 @@ def test_frais_de_livraison(produit, panier):
 
 
 def test_livraison_gratuite_si_superieur_a_500(client):
-    produit = Produit("ARG-250", "Huile", Decimal("250"), 10)
+    produit = ProduitEnStock("ARG-250", "Huile", Decimal("250"), 10)
     panier = Panier(client)
     panier.ajouter(produit, 3)
 
@@ -81,7 +82,7 @@ def test_prix_est_fige_dans_la_commande(produit, panier):
 def test_payer_commande(produit, panier):
     commande = Commande.depuis_panier(panier)
 
-    commande.payer()
+    commande.payer(PaiementLivraison())
 
     assert commande.statut == StatutCommande.PAYEE
 
@@ -89,7 +90,7 @@ def test_payer_commande(produit, panier):
 def test_cycle_de_vie_complet(produit, panier):
     commande = Commande.depuis_panier(panier)
 
-    commande.payer()
+    commande.payer(PaiementLivraison())
     commande.expedier()
     commande.livrer()
 
@@ -132,8 +133,8 @@ def test_annuler_une_commande_deja_annulee_est_refuse(produit, panier):
 
 
 def test_reservation_tout_ou_rien(client):
-    p1 = Produit("ARG-250", "Huile", Decimal("100"), 10)
-    p2 = Produit("ARG-310", "Amlou", Decimal("50"), 2)
+    p1 = ProduitEnStock("ARG-250", "Huile", Decimal("100"), 10)
+    p2 = ProduitEnStock("ARG-310", "Amlou", Decimal("50"), 2)
 
     panier = Panier(client)
     panier.ajouter(p1, 3)
@@ -145,11 +146,6 @@ def test_reservation_tout_ou_rien(client):
     with pytest.raises(StockInsuffisant):
         Commande.depuis_panier(panier)
 
-    # La première réservation a été annulée.
     assert p1.stock == 10
-
-    # Le stock du deuxième produit reste dans son état précédent.
     assert p2.stock == 0
-
-    # Le panier n'a pas été vidé.
     assert panier.nombre_articles() == 5
