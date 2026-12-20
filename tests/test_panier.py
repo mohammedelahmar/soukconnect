@@ -5,7 +5,7 @@ import pytest
 from soukconnect.client import Client
 from soukconnect.exceptions import QuantiteInvalide, StockInsuffisant
 from soukconnect.panier import Panier
-from soukconnect.produit import Produit
+from soukconnect.produit import ProduitEnStock
 
 
 @pytest.fixture
@@ -15,7 +15,7 @@ def client():
 
 @pytest.fixture
 def produit():
-    return Produit("ARG-250", "Huile d'argan", Decimal("149.90"), 10)
+    return ProduitEnStock("ARG-250", "Huile d'argan", Decimal("149.90"), 10)
 
 
 @pytest.fixture
